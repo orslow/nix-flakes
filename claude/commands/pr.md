@@ -13,7 +13,7 @@ Hello Claude! I need you to create a **draft** pull request for the current bran
 ## Requirements
 - **반드시 `--draft` 플래그와 함께 PR 생성 (NON-NEGOTIABLE)**
 - **Write all PR content in Korean (한국어로 작성)**
-- Analyze current git status and changes comprehensively
+- 변경 분석은 충분히 하되, PR 내용은 최대한 간결하게 작성 (아래 간결성 규칙 참고)
 - Auto-generate meaningful PR title and description
 - Use appropriate conventional commit categories
 - Ensure the branch is up-to-date with main/master before creating PR
@@ -21,7 +21,7 @@ Hello Claude! I need you to create a **draft** pull request for the current bran
 ## Language Guidelines (언어 가이드라인)
 - **PR 제목과 본문을 모두 한국어로 작성**
 - 기술적 용어는 영어 그대로 사용해도 됨 (예: API, Database, Component)
-- 존댓말 대신 간결한 서술형 문체 사용
+- 명사형 종결로 간결하게 작성 (예: "변경", "추가"). "~합니다", "~한다" 금지
 - 개발팀이 이해하기 쉬운 명확한 표현 사용
 
 ## Analysis Process
@@ -43,42 +43,29 @@ Hello Claude! I need you to create a **draft** pull request for the current bran
 3. **Content Generation**
    - Analyze file changes and commit messages
    - Extract key patterns and impact
-   - Generate smart PR title with appropriate emoji
-   - Create comprehensive description following the Korean template
+   - Generate PR title as `<type>: <한 줄 요약>` (emoji 없음)
+   - Create a concise description following the Korean template
+
+## 간결성 규칙
+- 최대한 간단하게: 무엇을, 왜 바꿨는지만 서술. 배경 설명, 중복 서술, 장황한 머리말 금지
+- 코드의 어디가 어떻게 바뀌었는지 일일이 나열 금지 (파일/함수/라인 단위 변경 목록, 파일별 체크리스트 X). diff로 확인 가능한 내용은 반복하지 않음
+- 변경이 여러 갈래면 갈래별로 의도/영향만 한 줄씩
+- 해당 사항이 없는 섹션은 통째로 생략 ("해당 없음" 같은 빈 섹션 금지)
 
 ## PR Description Template (한국어)
-Use this Korean structure for the pull request body:
+Use this Korean structure for the pull request body (`요약` 외 섹션은 해당될 때만 포함):
 ```markdown
-## 변경사항 요약
-[Git 분석을 기반으로 자동 생성된 요약]
-
-## 변경 이유  
-[커밋 메시지와 파일 변경사항에서 추론]
-
-## 주요 변경내용
-[수정된 파일을 기반으로 자동 생성된 체크리스트]
-- [ ] [컴포넌트/모듈명] - 변경사항 설명
-- [ ] [API/Database] - 변경사항 설명
-- [ ] [문서] - 변경사항 설명
-
-## 테스트
-[테스트 파일을 자동 감지하고 테스트 방법 제안]
-- [ ] 단위 테스트 통과
-- [ ] 통합 테스트 확인  
-- [ ] 수동 테스트 완료
-
-## 스크린샷 (해당되는 경우)
-[UI 관련 파일이 수정된 경우 이 섹션 포함]
+## 요약
+[무엇을, 왜 바꿨는지 1-3줄]
 
 ## 주의사항
-[변경사항 분석을 기반으로 자동 생성]
-- 호환성을 깨뜨리는 변경사항 감지됨
-- 마이그레이션 단계 필요
-- 성능에 미치는 영향
-- 보안 고려사항
+[호환성 깨짐, 마이그레이션, 배포 순서 등 리뷰어가 꼭 알아야 할 것만 한 줄씩]
+
+## 테스트
+[실제로 실행한 경우에만 결과 한 줄. 추측성 체크리스트 금지]
 
 ## 관련 이슈
-[커밋 메시지에서 이슈 번호 추출 (있는 경우)]
+[커밋 메시지/브랜치명에서 이슈 번호 추출]
 Closes #issue-number
 ```
 
