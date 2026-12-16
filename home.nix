@@ -137,6 +137,10 @@ in
           "rustc"
           "rustfmt"
         ])
+        # 글로벌 Haskell: ghci 에서 바로 import 할 라이브러리를 GHC 에 묶음 (목록 추가 후 rebuild)
+        # HLS(nixvim)와 GHC 버전 일치 필요 -> 반드시 같은 haskellPackages 세트 사용
+        (haskellPackages.ghcWithPackages (p: [ ]))
+        haskellPackages.cabal-install
         ankitui
       ];
 
@@ -964,6 +968,11 @@ in
               filetypes = [
                 "yaml"
               ];
+            };
+            hls = {
+              enable = true;
+              # ghc 는 home.packages 의 ghcWithPackages 사용 (nixvim ghc 가 PATH 앞에서 가리는 것 방지)
+              installGhc = false;
             };
             lua_ls = {
               enable = false;
