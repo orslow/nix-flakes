@@ -223,6 +223,7 @@ in
 
         theme = "light-daltonized";
         tui = "default";
+        model = "claude-opus-5-6";
         effortLevel = "xhigh";
         alwaysThinkingEnabled = true;
         outputStyle = "Concise";
