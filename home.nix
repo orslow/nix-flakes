@@ -150,7 +150,6 @@ in
           "₩" = ("insertText:", "`");
         }
       '';
-      ".claude/CLAUDE.md".source = ./claude/CLAUDE.md;
       ".claude/keybindings.json".source = ./claude/keybindings.json; # Shift+Enter(=alt+enter sequence from alacritty) → newline
       ".claude/commands/commit.md".source = ./claude/commands/commit.md; # copied from https://github.com/anthropics/claude-code/blob/main/plugins/commit-commands/commands/commit.md
       ".claude/commands/commit-push-pr.md".source = ./claude/commands/commit-push-pr.md; # copied from https://github.com/anthropics/claude-code/blob/main/plugins/commit-commands/commands/commit-push-pr.md, add explanation to create Draft PR

@@ -1,6 +1,7 @@
 ---
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git branch:*), Bash(git log:*), Bash(gh pr create:*)
 description: Create a draft pull request with auto-generated content based on git analysis
+disable-model-invocation: true
 ---
 Hello Claude! I need you to create a **draft** pull request for the current branch.
 

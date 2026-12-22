@@ -1,6 +1,7 @@
 ---
 allowed-tools: mcp__plugin_atlassian_atlassian__createJiraIssue, mcp__plugin_atlassian_atlassian__searchJiraIssuesUsingJql, mcp__plugin_atlassian_atlassian__getJiraIssue, mcp__plugin_atlassian_atlassian__editJiraIssue, mcp__plugin_atlassian_atlassian__getVisibleJiraProjects, mcp__plugin_atlassian_atlassian__getJiraProjectIssueTypesMetadata, mcp__plugin_atlassian_atlassian__getAccessibleAtlassianResources, mcp__plugin_atlassian_atlassian__atlassianUserInfo, mcp__github__issue_write, mcp__github__list_issue_types, Bash(gh issue create:*)
 description: Create a Jira issue in Data Engineering project and a mirrored GitHub issue
+disable-model-invocation: true
 ---
 Hello Claude! I need you to create a Jira issue **and a mirrored GitHub issue with the same content**.
 
