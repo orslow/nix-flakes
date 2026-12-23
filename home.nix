@@ -223,12 +223,11 @@ in
         theme = "light-daltonized";
         tui = "default";
         model = "claude-opus-5-6";
-        effortLevel = "xhigh";
+        # effortLevel = "medium";
         alwaysThinkingEnabled = true;
         outputStyle = "Concise";
         askUserQuestionTimeout = "5m";
-        skipDangerousModePermissionPrompt = true;
-        skipAutoPermissionPrompt = true;
+        # skipDangerousModePermissionPrompt = true;
 
         # 조직 제공 claude.ai 커넥터는 제거 불가 -> 이름으로 숨김
         # (URL 패턴은 datadog 플러그인 MCP와 같은 호스트라 함께 막히므로 사용 금지)
@@ -1481,7 +1480,7 @@ in
         k9sw = "k9s --readonly=false";
         kx = "kubectx";
         ks = "kubens";
-        cl = "claude --dangerously-skip-permissions --enable-auto-mode --effort xhigh";
+        cl = "claude";
       };
       history = {
         ignoreDups = false;
