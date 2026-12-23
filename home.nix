@@ -327,6 +327,73 @@ in
             chars = "\\u001B\\r";
             # mode = "~Alt";
           }
+          # 한글(두벌식) 입력 상태에서도 Cmd 단축키 동작 (alacritty는 입력된 글자로 바인딩을 비교함)
+          # Cmd+c
+          {
+            key = "ㅊ";
+            mods = "Command";
+            action = "Copy";
+          }
+          # Cmd+v
+          {
+            key = "ㅍ";
+            mods = "Command";
+            mode = "~Vi";
+            action = "Paste";
+          }
+          # Cmd+v
+          {
+            key = "ㅍ";
+            mods = "Command";
+            mode = "Vi|Search";
+            action = "Paste";
+          }
+          # Cmd+f
+          {
+            key = "ㄹ";
+            mods = "Command";
+            mode = "~Search";
+            action = "SearchForward";
+          }
+          # Cmd+b
+          {
+            key = "ㅠ";
+            mods = "Command";
+            mode = "~Search";
+            action = "SearchBackward";
+          }
+          # Cmd+t
+          {
+            key = "ㅅ";
+            mods = "Command";
+            action = "CreateNewTab";
+          }
+          # Cmd+n
+          {
+            key = "ㅜ";
+            mods = "Command";
+            action = "CreateNewWindow";
+          }
+          # Cmd+w
+          {
+            key = "ㅈ";
+            mods = "Command";
+            action = "Quit";
+          }
+          # Cmd+k
+          {
+            key = "ㅏ";
+            mods = "Command";
+            mode = "~Vi|~Search";
+            chars = "\\u000C";
+          }
+          # Cmd+k
+          {
+            key = "ㅏ";
+            mods = "Command";
+            mode = "~Vi|~Search";
+            action = "ClearHistory";
+          }
         ];
         colors = {
           primary = {
