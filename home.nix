@@ -1563,71 +1563,88 @@ in
         extended = true;
         # path = "${config.xdg.dataHome}/zsh/history";
       };
-      initContent = ''
-        # case insensitve
-        zstyle ''\':completion:*''\' matcher-list ''\'''\' ''\'m:{a-zA-Z}={A-Za-z}''\' ''\'r:|=*''\' ''\'l:|=* r:|=*''\'
-        autoload -Uz compinit && compinit
+      initContent = lib.mkMerge [
+        # nix-darwin 이 없으면 PATH 설정을 nix 설치 프로그램이 수정한 /etc/zshrc 에만 의존함.
+        # macOS 업데이트 등으로 그 줄이 사라져도 동작하도록 직접 추가 (이미 있으면 순서 유지)
+        (lib.mkIf minimal (
+          lib.mkBefore ''
+            if [ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]; then
+              . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+            fi
+            for p in /nix/var/nix/profiles/default/bin "${config.home.profileDirectory}/bin"; do
+              (( ''${path[(Ie)$p]} )) || path=("$p" $path)
+            done
+            unset p
+          ''
+        ))
+        (
+          ''
+            # case insensitve
+            zstyle ''\':completion:*''\' matcher-list ''\'''\' ''\'m:{a-zA-Z}={A-Za-z}''\' ''\'r:|=*''\' ''\'l:|=* r:|=*''\'
+            autoload -Uz compinit && compinit
 
-        # bash style word selection
-        autoload -U select-word-style
-        select-word-style bash
+            # bash style word selection
+            autoload -U select-word-style
+            select-word-style bash
 
-        export EDITOR=nvim
-        export VISUAL=nvim
+            export EDITOR=nvim
+            export VISUAL=nvim
 
-        # nix-shell 이 TMPDIR 을 길게 바꿔 unix 소켓 경로가 macOS 한계(104B) 초과
-        # -> nvim serverstart 실패(EINVAL). 짧은 런타임 디렉터리 고정
-        export XDG_RUNTIME_DIR="/tmp/xdg-$UID"
-        [ -d "$XDG_RUNTIME_DIR" ] || mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+            # nix-shell 이 TMPDIR 을 길게 바꿔 unix 소켓 경로가 macOS 한계(104B) 초과
+            # -> nvim serverstart 실패(EINVAL). 짧은 런타임 디렉터리 고정
+            export XDG_RUNTIME_DIR="/tmp/xdg-$UID"
+            [ -d "$XDG_RUNTIME_DIR" ] || mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 
-        # fn+delete
-        bindkey "\e[3~" delete-char
+            # fn+delete
+            bindkey "\e[3~" delete-char
 
-        # ctrl+b: 한 단어 뒤로 이동
-        bindkey '^B' backward-word
+            # ctrl+b: 한 단어 뒤로 이동
+            bindkey '^B' backward-word
 
-        # XXX. tokens
-        if [ -f ~/.github_token ]; then
-            export GH_TOKEN=$(cat ~/.github_token)
-        fi
-        # if [ -f ~/.anthropic_api_key ]; then
-        #     export ANTHROPIC_API_KEY=$(cat ~/.anthropic_api_key)
-        # fi
-      ''
-      + lib.optionalString (!minimal) ''
+            # XXX. tokens
+            if [ -f ~/.github_token ]; then
+                export GH_TOKEN=$(cat ~/.github_token)
+            fi
+            # if [ -f ~/.anthropic_api_key ]; then
+            #     export ANTHROPIC_API_KEY=$(cat ~/.anthropic_api_key)
+            # fi
+          ''
+          + lib.optionalString (!minimal) ''
 
-        # XXX. k9s
-        export K9S_CONFIG_DIR=~/.config/k9s
-        export RUNEWIDTH_EASTASIAN=0
+            # XXX. k9s
+            export K9S_CONFIG_DIR=~/.config/k9s
+            export RUNEWIDTH_EASTASIAN=0
 
-        ### DEVSISTERS ###
-        ## Vault sign
-        sign () {
-            KEY_PATH="$HOME/.ssh/id_ed25519"
-            PUBKEY_PATH="$KEY_PATH.pub"
-            CERT_PATH=$KEY_PATH-cert.pub
-            vault write -field=signed_key ssh-client-signer/sign/developer valid_principals=ubuntu,ec2-user,core,openvpnas,admin,devadmin,devsisters-spark public_key=- ttl=''${1:-36000} < "$PUBKEY_PATH" > "$CERT_PATH"
-            chmod 600 "$CERT_PATH"
-        }
+            ### DEVSISTERS ###
+            ## Vault sign
+            sign () {
+                KEY_PATH="$HOME/.ssh/id_ed25519"
+                PUBKEY_PATH="$KEY_PATH.pub"
+                CERT_PATH=$KEY_PATH-cert.pub
+                vault write -field=signed_key ssh-client-signer/sign/developer valid_principals=ubuntu,ec2-user,core,openvpnas,admin,devadmin,devsisters-spark public_key=- ttl=''${1:-36000} < "$PUBKEY_PATH" > "$CERT_PATH"
+                chmod 600 "$CERT_PATH"
+            }
 
-        ## Easy, handy login command on Devsisters
-        function lg() {
-            echo "Vault"
-            vault login -method=oidc
-            echo "AWS"
-            saml2aws login --force --session-duration=43200
-            sign
-        }
+            ## Easy, handy login command on Devsisters
+            function lg() {
+                echo "Vault"
+                vault login -method=oidc
+                echo "AWS"
+                saml2aws login --force --session-duration=43200
+                sign
+            }
 
-        export VAULT_ADDR=https://vault.devsisters.cloud
+            export VAULT_ADDR=https://vault.devsisters.cloud
 
-        export GOPRIVATE="github.com/devsisters"
+            export GOPRIVATE="github.com/devsisters"
 
-        alias gbecloregon="AWS_PROFILE=gb AWS_REGION=us-west-2 ecl"
-        alias gbecl="AWS_PROFILE=gb ecl"
-        alias eclclone="AWS_PROFILE=pub-clone ecl"
-        alias eclkakao="AWS_PROFILE=saml AWS_REGION=ap-northeast-1 ecl"
-      '';
+            alias gbecloregon="AWS_PROFILE=gb AWS_REGION=us-west-2 ecl"
+            alias gbecl="AWS_PROFILE=gb ecl"
+            alias eclclone="AWS_PROFILE=pub-clone ecl"
+            alias eclkakao="AWS_PROFILE=saml AWS_REGION=ap-northeast-1 ecl"
+          ''
+        )
+      ];
 
       plugins = [
         {
