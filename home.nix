@@ -1540,6 +1540,9 @@ in
     zsh = {
       enable = true;
       enableCompletion = true;
+      # EDITOR 에 vi 가 들어 있으면(nvim) zsh 가 vi 모드로 시작함 -> emacs 키맵 고정
+      # (nix-darwin 은 /etc/zshrc 에서 이미 bindkey -e 를 실행)
+      defaultKeymap = "emacs";
       shellAliases = {
         l = "ls -lah";
         ll = "ls -lh";
