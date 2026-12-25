@@ -557,7 +557,7 @@ in
           pl = "pr list --web";
         };
       };
-      extensions = [
+      extensions = lib.optionals (!minimal) [
         (pkgs.buildGoModule rec {
           pname = "gh-stack";
           version = "0.0.3";
