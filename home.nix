@@ -1568,14 +1568,18 @@ in
       };
       initContent = lib.mkMerge [
         # nix-darwin 이 없으면 PATH 설정을 nix 설치 프로그램이 수정한 /etc/zshrc 에만 의존함.
-        # macOS 업데이트 등으로 그 줄이 사라져도 동작하도록 직접 추가 (이미 있으면 순서 유지)
+        # macOS 업데이트 등으로 그 줄이 사라져도 동작하도록 직접 추가
         (lib.mkIf minimal (
           lib.mkBefore ''
             if [ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ]; then
               . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
             fi
+            # path_helper(/etc/zprofile) 가 시스템 경로를 앞으로 옮기면 vi, zsh 등이 /usr/bin 것으로 실행됨
+            # -> 없거나 /usr/bin 보다 뒤에 있으면 맨 앞으로 이동
             for p in /nix/var/nix/profiles/default/bin "${config.home.profileDirectory}/bin"; do
-              (( ''${path[(Ie)$p]} )) || path=("$p" $path)
+              if (( ! ''${path[(Ie)$p]} || ''${path[(Ie)$p]} > ''${path[(Ie)/usr/bin]} )); then
+                path=("$p" ''${path:#$p})
+              fi
             done
             unset p
           ''
