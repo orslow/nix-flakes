@@ -38,6 +38,29 @@ let
     rev = "52bd1ecf61a9640e743281efe3a66330e64b3574";
     hash = "sha256-6li6p3NHqwufje7L5Jkxx8yvz8VqpnwCEjweduvXosQ=";
   };
+
+  # nerd-fonts.meslo-lg 는 전체 변형을 담아 약 204MB -> alacritty 가 쓰는 MesloLGS 4개만 받음 (약 11MB)
+  meslo-lgs-nerd-font = pkgs.linkFarm "meslo-lgs-nerd-font-3.4.0" (
+    lib.mapAttrs'
+      (
+        style: hash:
+        let
+          file = "MesloLGSNerdFont-${lib.replaceStrings [ "-" ] [ "" ] style}.ttf";
+        in
+        lib.nameValuePair "share/fonts/truetype/${file}" (
+          pkgs.fetchurl {
+            url = "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/v3.4.0/patched-fonts/Meslo/S/${style}/${file}";
+            inherit hash;
+          }
+        )
+      )
+      {
+        Regular = "sha256-RK6baHY5wVKezQHl0K6NmPOzDLILArvk5tn7R0yN7jY=";
+        Bold = "sha256-l5l4ipYGYEXD9T8uW8vjdsa5rblRTjJ2zISsQtixdtA=";
+        Italic = "sha256-Pe3hffFuYqva6Z6n8ToUy8OR4syUKcjfobU0nnh1jpw=";
+        Bold-Italic = "sha256-c0lWREvALI6g5/fv/kbGFvLkknNMav6RBJ5HNdUiVCw=";
+      }
+  );
 in
 {
   # imports = [
@@ -91,6 +114,7 @@ in
         zip
         zstd
       ]
+      ++ lib.optionals minimal [ meslo-lgs-nerd-font ]
       # minimal 호스트에서 제외
       ++ lib.optionals (!minimal) (
         with pkgs-unstable;
