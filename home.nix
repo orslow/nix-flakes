@@ -1,9 +1,11 @@
 {
   config,
+  lib,
   pkgs,
   pkgs-unstable,
   fenixPkgs,
   claudeCodePkgs,
+  minimal, # flake.nix 의 mkHomeArgs 에서 호스트별로 지정
   ...
 }:
 let
@@ -45,6 +47,10 @@ in
   xdg = {
     enable = true;
     configFile = {
+      # nix-darwin 이 없는 호스트에서는 여기서 flakes 활성화
+      "nix/nix.conf" = lib.mkIf minimal {
+        text = "experimental-features = nix-command flakes\n";
+      };
       "vim/vimrc".text = ''
         if has('gui_running')
           set guifont=MesloLGS\ Nerd\ Font:h14
@@ -72,58 +78,62 @@ in
     packages =
       with pkgs;
       [
-        nerd-fonts.meslo-lg
-        anki-bin
-        appcleaner
-        awscli2
-        blueutil
-        bun
         # move to mise
         # (databricks-cli.overrideAttrs (_: {
         #   doCheck = false;
         # }))
-        dbeaver-bin
-        difftastic
-        dive
-        duckdb
         gnumake42
-        htop
         jq
-        kubectl
-        kubectx
-        kubernetes-helm
         # leveldb
         # monitorcontrol
-        mysql84
-        packer
-        podman
-        podman-compose
-        postgresql
-        protobuf
-        rectangle
-        saml2aws
-        shellcheck
-        scdoc
-        sqlite
-        tree
         unzip
-        uv
-        vault
-        watch
         wget
-        yq-go
         zip
         zstd
       ]
-      ++ (with pkgs-unstable; [
-        tailscale
-        # mtr-gui
-        # firefox
-        # slack
-        # notion-app
-        # raycast
-      ])
-      ++ [
+      # minimal 호스트에서 제외
+      ++ lib.optionals (!minimal) (
+        with pkgs-unstable;
+        [
+          tailscale
+          # mtr-gui
+          # firefox
+          # slack
+          # notion-app
+          # raycast
+        ]
+      )
+      ++ lib.optionals (!minimal) [
+        pkgs.anki-bin
+        pkgs.appcleaner
+        pkgs.awscli2
+        pkgs.blueutil
+        pkgs.bun
+        pkgs.dbeaver-bin
+        pkgs.difftastic
+        pkgs.dive
+        pkgs.duckdb
+        pkgs.htop
+        pkgs.kubectl
+        pkgs.kubectx
+        pkgs.kubernetes-helm
+        pkgs.mysql84
+        pkgs.nerd-fonts.meslo-lg
+        pkgs.packer
+        pkgs.podman
+        pkgs.podman-compose
+        pkgs.postgresql
+        pkgs.protobuf
+        pkgs.rectangle
+        pkgs.saml2aws
+        pkgs.scdoc
+        pkgs.shellcheck
+        pkgs.sqlite
+        pkgs.tree
+        pkgs.uv
+        pkgs.vault
+        pkgs.watch
+        pkgs.yq-go
         # 글로벌 Rust 폴백: devShell 밖에서 rust-analyzer 가 cargo check/clippy/rustfmt 를
         # 실행할 수 있게 함. devShell 안에서는 nix develop 이 PATH 앞에 붙어 무시됨
         # fenix 는 rustup 공식 바이너리를 그대로 받아 하나로 묶음 -> 소스 빌드 없음
@@ -139,8 +149,8 @@ in
         ])
         # 글로벌 Haskell: ghci 에서 바로 import 할 라이브러리를 GHC 에 묶음 (목록 추가 후 rebuild)
         # HLS(nixvim)와 GHC 버전 일치 필요 -> 반드시 같은 haskellPackages 세트 사용
-        (haskellPackages.ghcWithPackages (p: [ ]))
-        haskellPackages.cabal-install
+        (pkgs.haskellPackages.ghcWithPackages (p: [ ]))
+        pkgs.haskellPackages.cabal-install
         ankitui
       ];
 
@@ -168,6 +178,25 @@ in
       #   "~v" = "pageUp:";
       #   "^s" = "deleteWordBackward:";
       # };
+    };
+  };
+
+  # nix.gc 모듈은 nix 패키지를 따로 끌고 와서, 설치된 nix 를 쓰는 agent 를 직접 선언
+  launchd.agents.nix-gc = lib.mkIf minimal {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "/nix/var/nix/profiles/default/bin/nix-collect-garbage"
+        "--delete-older-than"
+        "7d"
+      ];
+      StartCalendarInterval = [
+        {
+          Weekday = 0;
+          Hour = 3;
+          Minute = 0;
+        }
+      ];
     };
   };
 
@@ -235,7 +264,7 @@ in
       };
     };
     fish = {
-      enable = true;
+      enable = !minimal;
       plugins = [
         {
           # kube-ps1은 fisher식 디렉토리 구조가 아니라 conf.d 레이아웃으로 래핑
@@ -260,7 +289,7 @@ in
     };
 
     jujutsu = {
-      enable = true;
+      enable = !minimal;
     };
 
     dircolors = {
@@ -274,19 +303,24 @@ in
 
     alacritty = {
       enable = true;
-      package = pkgs.alacritty.overrideAttrs (old: rec {
-        # Korean IME composition fix (orslow/alacritty fork)
-        src = pkgs.fetchFromGitHub {
-          owner = "orslow";
-          repo = "alacritty";
-          rev = "d9ba37c931e94cf2b17663c4792efe8de5f5ce33";
-          hash = "sha256-aiuu9avb3FBwbzBBHuc1be+z9t4bSfRF77GqZd2JC8Y=";
-        };
-        cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
-          inherit src;
-          hash = "sha256-M+DR3LKOW7GvYqOwvwsIgSDtqnuyQi2XMba8SCjfwJc=";
-        };
-      });
+      # minimal 호스트는 앱을 직접 설치하고 설정 파일만 생성
+      package =
+        if minimal then
+          null
+        else
+          pkgs.alacritty.overrideAttrs (old: rec {
+            # Korean IME composition fix (orslow/alacritty fork)
+            src = pkgs.fetchFromGitHub {
+              owner = "orslow";
+              repo = "alacritty";
+              rev = "d9ba37c931e94cf2b17663c4792efe8de5f5ce33";
+              hash = "sha256-aiuu9avb3FBwbzBBHuc1be+z9t4bSfRF77GqZd2JC8Y=";
+            };
+            cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
+              inherit src;
+              hash = "sha256-M+DR3LKOW7GvYqOwvwsIgSDtqnuyQi2XMba8SCjfwJc=";
+            };
+          });
       settings = {
         window = {
           padding = {
@@ -453,11 +487,12 @@ in
 
     git = {
       enable = true;
+      # minimal 호스트는 Xcode Command Line Tools 의 /usr/bin/git 사용 (설정 파일만 생성)
+      package = if minimal then null else pkgs.git;
       settings = {
         user = {
           name = "Jueon Park";
-          email = "jueon.park@devsisters.com";
-          # email = "juuueon@gmail.com";
+          email = if minimal then "juuueon@gmail.com" else "jueon.park@devsisters.com";
         };
         alias = {
           a = "add";
@@ -539,7 +574,7 @@ in
     };
 
     k9s = {
-      enable = true;
+      enable = !minimal;
       settings = {
         k9s = {
           refreshRate = 2;
@@ -702,7 +737,7 @@ in
     };
 
     mise = {
-      enable = true;
+      enable = !minimal;
       enableZshIntegration = true;
       globalConfig = {
         tools = {
@@ -741,6 +776,10 @@ in
     nixvim = {
       enable = true;
       viAlias = true;
+      withPython3 = !minimal;
+      withRuby = !minimal;
+      # gitsigns 등이 PATH 의 git 을 쓰도록 함 (위 programs.git 참고)
+      dependencies.git.enable = lib.mkIf minimal (lib.mkForce false);
 
       globals = {
         mapleader = " ";
@@ -823,7 +862,7 @@ in
 
       plugins = {
         conform-nvim = {
-          enable = true;
+          enable = !minimal;
           settings = {
             formatters_by_ft = {
               terraform = [
@@ -839,10 +878,10 @@ in
           };
         };
         fidget = {
-          enable = true;
+          enable = !minimal;
         };
         fugitive = {
-          enable = true;
+          enable = !minimal;
         };
         fzf-lua = {
           enable = true;
@@ -850,17 +889,18 @@ in
             "<Leader>fs" = "live_grep";
             "<Leader>fc" = "grep_cword";
             "<Leader>ff" = "files";
+          }
+          // lib.optionalAttrs (!minimal) {
             "<Leader>ds" = "lsp_document_symbols";
             "<Leader>ws" = "lsp_live_workspace_symbols";
             "gr" = "lsp_references";
             "gd" = "lsp_definitions";
             "gi" = "lsp_implementations";
             "gy" = "lsp_typedefs";
-
           };
         };
         gitblame = {
-          enable = true;
+          enable = !minimal;
           settings = {
             date_format = "%Y/%m/%d";
             enabled = false;
@@ -1013,7 +1053,7 @@ in
         };
 
         lsp = {
-          enable = true;
+          enable = !minimal;
           onAttach = ''
             client.server_capabilities.semanticTokensProvider = nil
 
@@ -1163,25 +1203,29 @@ in
         treesitter = {
           enable = true;
 
-          grammarPackages = with config.programs.nixvim.plugins.treesitter.package.builtGrammars; [
-            bash
-            lua
-            make
-            markdown
-            # nix
-            regex
-            # json
-            yaml
-            toml
-            c
-            cpp
-            python
-            scala
-            go
-            # terraform # 이상함
-            typescript
-            rust
-          ];
+          grammarPackages =
+            with config.programs.nixvim.plugins.treesitter.package.builtGrammars;
+            [
+              c
+              cpp
+            ]
+            ++ lib.optionals (!minimal) [
+              bash
+              lua
+              make
+              markdown
+              # nix
+              regex
+              # json
+              yaml
+              toml
+              python
+              scala
+              go
+              # terraform # 이상함
+              typescript
+              rust
+            ];
 
           settings = {
             indent = {
@@ -1207,7 +1251,7 @@ in
         # };
 
         blink-cmp = {
-          enable = true;
+          enable = !minimal;
 
           # nixvim이 모든 plugins.lsp.servers.* 에 blink capabilities 자동 주입
           # (setupLspCapabilities 기본 true, 명시 유지)
@@ -1264,15 +1308,6 @@ in
           };
         })
         (pkgs.vimUtils.buildVimPlugin {
-          name = "github-nvim-theme";
-          src = pkgs.fetchFromGitHub {
-            owner = "projekt0n";
-            repo = "github-nvim-theme";
-            rev = "c106c9472154d6b2c74b74565616b877ae8ed31d";
-            hash = "sha256-/A4hkKTzjzeoR1SuwwklraAyI8oMkhxrwBBV9xb59PA=";
-          };
-        })
-        (pkgs.vimUtils.buildVimPlugin {
           name = "macvim-light";
           src = pkgs.fetchFromGitHub {
             owner = "orslow";
@@ -1288,6 +1323,17 @@ in
             repo = "vim-maximizer";
             rev = "2e54952fe91e140a2e69f35f22131219fcd9c5f1";
             hash = "sha256-+VPcMn4NuxLRpY1nXz7APaXlRQVZD3Y7SprB/hvNKww=";
+          };
+        })
+      ]
+      ++ lib.optionals (!minimal) [
+        (pkgs.vimUtils.buildVimPlugin {
+          name = "github-nvim-theme";
+          src = pkgs.fetchFromGitHub {
+            owner = "projekt0n";
+            repo = "github-nvim-theme";
+            rev = "c106c9472154d6b2c74b74565616b877ae8ed31d";
+            hash = "sha256-/A4hkKTzjzeoR1SuwwklraAyI8oMkhxrwBBV9xb59PA=";
           };
         })
         (pkgs.vimUtils.buildVimPlugin {
@@ -1320,25 +1366,6 @@ in
           action = "<cmd>let @+ = expand('%')<cr>";
           key = "<leader>py";
         }
-        #blame
-        {
-          action = "<cmd>Git blame<cr>";
-          key = "<leader>gbl";
-        }
-        # gitblame
-        {
-          action = "<cmd>GitBlameToggle<cr>";
-          key = "<leader>blt";
-        }
-        {
-          action = "<cmd>GitBlameOpenCommitURL<cr>";
-          key = "<leader>bloc";
-        }
-        {
-          action = "<cmd>GitBlameOpenFileURL<cr>";
-          key = "<leader>blof";
-        }
-
         # nvim-tree
         {
           action = "<cmd>NvimTreeToggle<cr>";
@@ -1361,11 +1388,31 @@ in
           action = "<CR>";
           key = "<M-CR>";
         }
+      ]
+      ++ lib.optionals (!minimal) [
+        #blame
+        {
+          action = "<cmd>Git blame<cr>";
+          key = "<leader>gbl";
+        }
+        # gitblame
+        {
+          action = "<cmd>GitBlameToggle<cr>";
+          key = "<leader>blt";
+        }
+        {
+          action = "<cmd>GitBlameOpenCommitURL<cr>";
+          key = "<leader>bloc";
+        }
+        {
+          action = "<cmd>GitBlameOpenFileURL<cr>";
+          key = "<leader>blof";
+        }
       ];
     };
 
     poetry = {
-      enable = true;
+      enable = !minimal;
       settings = {
         virtualenvs.create = true;
         virtualenvs.in-project = true;
@@ -1472,15 +1519,17 @@ in
       shellAliases = {
         l = "ls -lah";
         ll = "ls -lh";
-        k = "kubectl";
-        tf = "AWS_PROFILE=saml terraform";
         va = ". .venv/bin/activate";
         rgh = "rg --hidden";
+        cl = "claude";
+      }
+      // lib.optionalAttrs (!minimal) {
+        k = "kubectl";
         k9s = "k9s --readonly=true";
         k9sw = "k9s --readonly=false";
         kx = "kubectx";
         ks = "kubens";
-        cl = "claude";
+        tf = "AWS_PROFILE=saml terraform";
       };
       history = {
         ignoreDups = false;
@@ -1520,6 +1569,8 @@ in
         # if [ -f ~/.anthropic_api_key ]; then
         #     export ANTHROPIC_API_KEY=$(cat ~/.anthropic_api_key)
         # fi
+      ''
+      + lib.optionalString (!minimal) ''
 
         # XXX. k9s
         export K9S_CONFIG_DIR=~/.config/k9s
@@ -1569,7 +1620,8 @@ in
     };
 
     home-manager = {
-      enable = true;
+      # CLI 가 nix 패키지를 따로 끌고 옴 -> minimal 호스트는 flake 의 activationPackage 로 적용
+      enable = !minimal;
     };
   };
 }

@@ -53,6 +53,19 @@
       username = "jueon";
       homeDir = "/Users/${username}";
 
+      # home.nix 로 넘기는 인자. minimal = true 면 무거운 도구와 mac 앱을 제외
+      mkHomeArgs =
+        { minimal }:
+        {
+          inherit minimal;
+          pkgs-unstable = import nixpkgs-unstable {
+            system = "aarch64-darwin";
+            config.allowUnfree = true;
+          };
+          fenixPkgs = fenix.packages.aarch64-darwin;
+          claudeCodePkgs = claude-code-nix.packages.aarch64-darwin;
+        };
+
       mkDarwinConfig =
         { hostName }:
         nix-darwin.lib.darwinSystem {
@@ -201,14 +214,7 @@
                   # mac-app-util.homeManagerModules.default
                 ];
               };
-              home-manager.extraSpecialArgs = {
-                pkgs-unstable = import nixpkgs-unstable {
-                  system = "aarch64-darwin";
-                  config.allowUnfree = true;
-                };
-                fenixPkgs = fenix.packages.aarch64-darwin;
-                claudeCodePkgs = claude-code-nix.packages.aarch64-darwin;
-              };
+              home-manager.extraSpecialArgs = mkHomeArgs { minimal = false; };
             }
             # mac-app-util.darwinModules.default
             agenix.darwinModules.default
@@ -221,7 +227,26 @@
       # $ darwin-rebuild build --flake .#jueon
       darwinConfigurations = {
         "jueon" = mkDarwinConfig { hostName = "jueon"; };
-        "jueon-macmini" = mkDarwinConfig { hostName = "jueon-macmini"; };
+      };
+
+      # 맥미니: nix-darwin 없이 home-manager 단독 (시스템 설정, mac 앱은 nix 로 관리하지 않음)
+      # $ nix run .#homeConfigurations.jueon-macmini.activationPackage
+      homeConfigurations."jueon-macmini" = home-manager.lib.homeManagerConfiguration {
+        pkgs = import nixpkgs {
+          system = "aarch64-darwin";
+          config.allowUnfree = true;
+        };
+        extraSpecialArgs = mkHomeArgs { minimal = true; };
+        modules = [
+          nixvim.homeModules.nixvim
+          ./home.nix
+          {
+            home = {
+              inherit username;
+              homeDirectory = homeDir;
+            };
+          }
+        ];
       };
 
       # packages.aarch64-darwin.default = fenix.packages.aarch64-darwin.minimal.toolchain;
